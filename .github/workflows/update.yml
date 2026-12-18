@@ -1,0 +1,34 @@
+name: update
+
+on:
+  schedule:
+    - cron: "23 20 * * 0"   # 毎週月曜 5:23（日本時間）
+  workflow_dispatch:        # 手動実行ボタン
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: 記事リストを取り直して index.html を作る
+        run: python3 update.py
+      - name: 変更をコミット
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "記事リストを更新"
+          git push
+      - name: 公開用フォルダを用意
+        run: mkdir site && cp index.html site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
